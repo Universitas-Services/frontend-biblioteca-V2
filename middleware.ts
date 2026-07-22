@@ -1,23 +1,26 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { jwtVerify } from 'jose';
+import {
+  COOKIE_ACCESS,
+  COOKIE_ACTIVE_ASIGNACION,
+  COOKIE_LEGACY_AUTH,
+  COOKIE_SESSION,
+} from '@/lib/auth/cookies';
 import { ROLE_HOME_ROUTES } from '@/lib/permissions/roleAccess';
-import type { Role } from '@/types/role.types';
-
-const AUTH_COOKIE = 'universitas-auth-token';
+import type { ActiveAsignacion, Role } from '@/types/role.types';
+import { ROLES } from '@/types/role.types';
 
 const PUBLIC_ROUTES = ['/login', '/forgot-password', '/403', '/404'] as const;
 
-/** Prefijo URL permitido por cada rolActivo */
 const ROLE_PATH_PREFIX: Record<Role, string> = {
-  curador: '/curador',
-  coordinador_curaduria: '/coordinador',
-  revisor: '/revisor',
-  supervisor_juridico: '/supervisor',
-  supervisor_editorial: '/supervisor',
-  supervisor_seo: '/supervisor',
-  administrador: '/admin',
-  gestor_ia: '/ia',
+  [ROLES.CURADOR]: '/curador',
+  [ROLES.COORDINADOR_CURADURIA]: '/coordinador',
+  [ROLES.REVISOR]: '/revisor',
+  [ROLES.SUPERVISOR_JURIDICO]: '/supervisor',
+  [ROLES.SUPERVISOR_EDITORIAL]: '/supervisor',
+  [ROLES.SUPERVISOR_SEO]: '/supervisor',
+  [ROLES.ADMINISTRADOR]: '/admin',
+  [ROLES.GESTOR_IA]: '/ia',
 };
 
 const ROLE_ROUTE_PREFIXES = [
@@ -28,11 +31,6 @@ const ROLE_ROUTE_PREFIXES = [
   '/admin',
   '/ia',
 ] as const;
-
-interface TokenPayload {
-  rolActivo?: Role;
-  mustChangePassword?: boolean;
-}
 
 function matchesRoute(pathname: string, route: string): boolean {
   return pathname === route || pathname.startsWith(`${route}/`);
@@ -51,98 +49,83 @@ function roleMatchesPath(rolActivo: Role, pathname: string): boolean {
   return matchesRoute(pathname, prefix);
 }
 
-function getJwtSecret(): Uint8Array {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    throw new Error('JWT_SECRET no está definido en las variables de entorno');
-  }
-  return new TextEncoder().encode(secret);
-}
-
-async function verifyToken(token: string): Promise<TokenPayload | null> {
+function parseSession(raw?: string): {
+  mustChangePassword?: boolean;
+} | null {
+  if (!raw) return null;
   try {
-    const { payload } = await jwtVerify(token, getJwtSecret());
-    return {
-      rolActivo: payload.rolActivo as Role | undefined,
-      mustChangePassword: Boolean(payload.mustChangePassword ?? false),
-    };
+    return JSON.parse(raw) as { mustChangePassword?: boolean };
   } catch {
     return null;
   }
 }
 
+function parseActive(raw?: string): ActiveAsignacion | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as ActiveAsignacion;
+  } catch {
+    return null;
+  }
+}
+
+function clearAuthCookies(response: NextResponse) {
+  response.cookies.delete(COOKIE_ACCESS);
+  response.cookies.delete(COOKIE_SESSION);
+  response.cookies.delete(COOKIE_ACTIVE_ASIGNACION);
+  response.cookies.delete(COOKIE_LEGACY_AUTH);
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const token = request.cookies.get(AUTH_COOKIE)?.value;
+  const accessToken = request.cookies.get(COOKIE_ACCESS)?.value;
+  const session = parseSession(request.cookies.get(COOKIE_SESSION)?.value);
+  const active = parseActive(
+    request.cookies.get(COOKIE_ACTIVE_ASIGNACION)?.value,
+  );
 
-  // --- EXTRA: usuario autenticado en /login ---
-  if (matchesRoute(pathname, '/login') && token) {
-    const payload = await verifyToken(token);
-    if (payload) {
-      if (payload.rolActivo && payload.rolActivo in ROLE_HOME_ROUTES) {
-        return NextResponse.redirect(
-          new URL(ROLE_HOME_ROUTES[payload.rolActivo], request.url),
-        );
-      }
-      return NextResponse.redirect(new URL('/select-role', request.url));
+  if (matchesRoute(pathname, '/login') && accessToken && session) {
+    if (session.mustChangePassword) {
+      return NextResponse.redirect(new URL('/change-password', request.url));
     }
+    if (active?.rol && active.rol in ROLE_HOME_ROUTES) {
+      return NextResponse.redirect(
+        new URL(ROLE_HOME_ROUTES[active.rol], request.url),
+      );
+    }
+    return NextResponse.redirect(new URL('/select-role', request.url));
   }
 
-  // Rutas públicas
   if (isPublicRoute(pathname)) {
     return NextResponse.next();
   }
 
-  // ═══════════════════════════════════════
-  // Capa 1 — Token
-  // ═══════════════════════════════════════
-  if (!token) {
-    return NextResponse.redirect(new URL('/login', request.url));
-  }
-
-  const payload = await verifyToken(token);
-  if (!payload) {
+  if (!accessToken || !session) {
     const response = NextResponse.redirect(new URL('/login', request.url));
-    response.cookies.delete(AUTH_COOKIE);
+    clearAuthCookies(response);
     return response;
   }
 
-  // ═══════════════════════════════════════
-  // Capa 2 — Rol Activo (rutas de roles)
-  // ═══════════════════════════════════════
-  if (isRoleRoute(pathname)) {
-    if (!payload.rolActivo) {
-      return NextResponse.redirect(new URL('/select-role', request.url));
-    }
-
-    if (!roleMatchesPath(payload.rolActivo, pathname)) {
-      return NextResponse.redirect(new URL('/403', request.url));
-    }
-  }
-
-  // ═══════════════════════════════════════
-  // Capa 3 — Contraseña temporal
-  // ═══════════════════════════════════════
   if (
-    payload.mustChangePassword === true &&
+    session.mustChangePassword === true &&
     !matchesRoute(pathname, '/change-password')
   ) {
     return NextResponse.redirect(new URL('/change-password', request.url));
   }
 
-  // /select-role (intermedia: token sí, rolActivo no) y resto de rutas protegidas
+  if (isRoleRoute(pathname)) {
+    if (!active?.rol) {
+      return NextResponse.redirect(new URL('/select-role', request.url));
+    }
+
+    if (!roleMatchesPath(active.rol, pathname)) {
+      return NextResponse.redirect(new URL('/403', request.url));
+    }
+  }
+
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: [
-    /*
-     * Excluye:
-     * - _next/static
-     * - _next/image
-     * - favicon.ico
-     * - archivos con extensión (.*\\..*)
-     */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)',
-  ],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)'],
 };

@@ -9,12 +9,10 @@ export type LoginValues = z.infer<typeof loginSchema>;
 
 export const changePasswordSchema = z
   .object({
+    currentPassword: z.string().optional(),
     newPassword: z
       .string()
-      .min(12, 'Mínimo 12 caracteres')
-      .regex(/[A-Z]/, 'Debe incluir al menos una mayúscula')
-      .regex(/[0-9]/, 'Debe incluir al menos un número')
-      .regex(/[^A-Za-z0-9]/, 'Debe incluir al menos un símbolo'),
+      .min(8, 'La nueva contraseña debe tener al menos 8 caracteres'),
     confirmPassword: z.string().min(1, 'Confirma tu contraseña'),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
@@ -23,3 +21,9 @@ export const changePasswordSchema = z
   });
 
 export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().email('Ingresa un correo válido'),
+});
+
+export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;

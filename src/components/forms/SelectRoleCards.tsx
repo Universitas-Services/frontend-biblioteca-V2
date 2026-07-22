@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Briefcase } from 'lucide-react';
 import type { AsignacionFuncional } from '@/types/role.types';
@@ -13,28 +13,47 @@ import { Button } from '@/components/ui/button';
 
 interface SelectRoleCardsProps {
   asignaciones: AsignacionFuncional[];
+  autoSelectSingle?: boolean;
 }
 
-export function SelectRoleCards({ asignaciones }: SelectRoleCardsProps) {
+export function SelectRoleCards({
+  asignaciones,
+  autoSelectSingle = true,
+}: SelectRoleCardsProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const handleSelect = (asignacionId: string) => {
+  const keyOf = (a: AsignacionFuncional) =>
+    a.id ?? `${a.rol}:${a.temaPrincipal}`;
+
+  const handleSelect = (asignacion: AsignacionFuncional) => {
     setServerError(null);
-    setSelectedId(asignacionId);
+    setSelectedKey(keyOf(asignacion));
     startTransition(async () => {
-      const result = await selectRoleAction(asignacionId);
+      const result = await selectRoleAction({
+        id: asignacion.id,
+        rol: asignacion.rol,
+        temaPrincipal: asignacion.temaPrincipal,
+      });
       if (!result.success) {
         setServerError(result.error);
-        setSelectedId(null);
+        setSelectedKey(null);
         return;
       }
       router.push(result.redirectTo ?? '/');
       router.refresh();
     });
   };
+
+  useEffect(() => {
+    if (autoSelectSingle && asignaciones.length === 1 && asignaciones[0]) {
+      handleSelect(asignaciones[0]);
+    }
+    // Solo al montar / cuando cambia el llavero
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asignaciones.length]);
 
   if (asignaciones.length === 0) {
     return (
@@ -47,13 +66,14 @@ export function SelectRoleCards({ asignaciones }: SelectRoleCardsProps) {
   return (
     <div className="flex w-full flex-col gap-3">
       {asignaciones.map((asignacion) => {
-        const loading = isPending && selectedId === asignacion.id;
+        const key = keyOf(asignacion);
+        const loading = isPending && selectedKey === key;
         return (
           <button
-            key={asignacion.id}
+            key={key}
             type="button"
             disabled={isPending}
-            onClick={() => handleSelect(asignacion.id)}
+            onClick={() => handleSelect(asignacion)}
             className="flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50/40 disabled:opacity-60"
           >
             <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600">

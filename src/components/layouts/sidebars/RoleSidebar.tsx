@@ -2,19 +2,20 @@
 
 import Link from 'next/link';
 import type { Role } from '@/types/role.types';
+import { ROLES } from '@/types/role.types';
 import { NAV_BY_ROLE } from '@/lib/navigation/sidebarConfig';
 import { useUiStore } from '@/stores/uiStore';
 import { cn } from '@/lib/utils/cn';
 
-const SIDEBAR_TITLES: Partial<Record<Role, string>> = {
-  curador: 'Curaduría',
-  coordinador_curaduria: 'Curaduría',
-  revisor: 'Revisión',
-  supervisor_juridico: 'Supervisión',
-  supervisor_editorial: 'Supervisión',
-  supervisor_seo: 'Supervisión',
-  administrador: 'Administración',
-  gestor_ia: 'Gestión IA',
+const SIDEBAR_TITLES: Record<Role, string> = {
+  [ROLES.CURADOR]: 'Curaduría',
+  [ROLES.COORDINADOR_CURADURIA]: 'Curaduría',
+  [ROLES.REVISOR]: 'Revisión',
+  [ROLES.SUPERVISOR_JURIDICO]: 'Supervisión',
+  [ROLES.SUPERVISOR_EDITORIAL]: 'Supervisión',
+  [ROLES.SUPERVISOR_SEO]: 'Supervisión',
+  [ROLES.ADMINISTRADOR]: 'Administración',
+  [ROLES.GESTOR_IA]: 'Gestión IA',
 };
 
 interface RoleSidebarProps {

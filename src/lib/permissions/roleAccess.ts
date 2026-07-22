@@ -5,7 +5,11 @@ export function isAdministrador(rolActivo?: Role): boolean {
 }
 
 export function canEditDocument(rolActivo?: Role): boolean {
-  return rolActivo === ROLES.CURADOR || rolActivo === ROLES.COORDINADOR_CURADURIA || rolActivo === ROLES.REVISOR;
+  return (
+    rolActivo === ROLES.CURADOR ||
+    rolActivo === ROLES.COORDINADOR_CURADURIA ||
+    rolActivo === ROLES.REVISOR
+  );
 }
 
 export function canApproveDocument(rolActivo?: Role): boolean {
@@ -13,19 +17,21 @@ export function canApproveDocument(rolActivo?: Role): boolean {
 }
 
 export function canAuditDocuments(rolActivo?: Role): boolean {
-  return rolActivo === ROLES.SUPERVISOR_JURIDICO ||
-         rolActivo === ROLES.SUPERVISOR_EDITORIAL ||
-         rolActivo === ROLES.SUPERVISOR_SEO ||
-         rolActivo === ROLES.ADMINISTRADOR;
+  return (
+    rolActivo === ROLES.SUPERVISOR_JURIDICO ||
+    rolActivo === ROLES.SUPERVISOR_EDITORIAL ||
+    rolActivo === ROLES.SUPERVISOR_SEO ||
+    rolActivo === ROLES.ADMINISTRADOR
+  );
 }
 
 export const ROLE_HOME_ROUTES: Record<Role, string> = {
-  'curador': '/curador/dashboard',
-  'coordinador_curaduria': '/coordinador/dashboard',
-  'revisor': '/revisor/dashboard',
-  'supervisor_juridico': '/supervisor/dashboard',
-  'supervisor_editorial': '/supervisor/dashboard',
-  'supervisor_seo': '/supervisor/dashboard',
-  'administrador': '/admin/dashboard',
-  'gestor_ia': '/ia/dashboard',
+  [ROLES.CURADOR]: '/curador/dashboard',
+  [ROLES.COORDINADOR_CURADURIA]: '/coordinador/dashboard',
+  [ROLES.REVISOR]: '/revisor/dashboard',
+  [ROLES.SUPERVISOR_JURIDICO]: '/supervisor/dashboard',
+  [ROLES.SUPERVISOR_EDITORIAL]: '/supervisor/dashboard',
+  [ROLES.SUPERVISOR_SEO]: '/supervisor/dashboard',
+  [ROLES.ADMINISTRADOR]: '/admin/dashboard',
+  [ROLES.GESTOR_IA]: '/ia/dashboard',
 };

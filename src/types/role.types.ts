@@ -1,18 +1,18 @@
 export const ROLES = {
-  CURADOR: 'curador',
-  COORDINADOR_CURADURIA: 'coordinador_curaduria',
-  REVISOR: 'revisor',
-  SUPERVISOR_JURIDICO: 'supervisor_juridico',
-  SUPERVISOR_EDITORIAL: 'supervisor_editorial',
-  SUPERVISOR_SEO: 'supervisor_seo',
-  ADMINISTRADOR: 'administrador',
-  GESTOR_IA: 'gestor_ia',
+  CURADOR: 'CURADOR',
+  COORDINADOR_CURADURIA: 'COORDINADOR_CURADURIA',
+  REVISOR: 'REVISOR',
+  SUPERVISOR_JURIDICO: 'SUPERVISOR_JURIDICO',
+  SUPERVISOR_EDITORIAL: 'SUPERVISOR_EDITORIAL',
+  SUPERVISOR_SEO: 'SUPERVISOR_SEO',
+  ADMINISTRADOR: 'ADMINISTRADOR',
+  GESTOR_IA: 'GESTOR_IA',
 } as const;
 
-export type Role = typeof ROLES[keyof typeof ROLES];
+export type Role = (typeof ROLES)[keyof typeof ROLES];
 
 export interface AsignacionFuncional {
-  id: string;
+  id?: string;
   rol: Role;
   temaPrincipal: string;
 }
@@ -24,9 +24,29 @@ export interface User {
   apellidos: string;
   isActivo: boolean;
   mustChangePassword: boolean;
-  asignaciones: AsignacionFuncional[]; // El llavero de permisos
+  asignaciones: AsignacionFuncional[];
 
-  // Propiedades dinámicas inyectadas por el AccessToken definitivo tras seleccionar el rol
+  /** Sombrero activo elegido en /select-role (solo UI) */
   rolActivo?: Role;
   temaActivo?: string;
+}
+
+export interface AuthTokensResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: {
+    id: string;
+    email: string;
+    nombres: string;
+    apellidos: string;
+    mustChangePassword: boolean;
+    isActivo?: boolean;
+    asignaciones: AsignacionFuncional[];
+  };
+}
+
+export interface ActiveAsignacion {
+  rol: Role;
+  temaPrincipal: string;
+  id?: string;
 }

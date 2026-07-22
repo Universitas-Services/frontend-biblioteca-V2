@@ -1,18 +1,17 @@
 import 'server-only';
 
 import { cookies } from 'next/headers';
+import { API_URL, COOKIE_ACCESS } from '@/lib/auth/cookies';
+import { refreshSession } from '@/lib/auth/refreshSession';
 import type { Documento } from '@/types/documento.types';
 import type {
   CreateDocumentoInput,
   UpdateDocumentoInput,
 } from '@/lib/schemas/documentoSchema';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
-const AUTH_COOKIE = 'universitas-auth-token';
-
 async function getAuthHeaders(): Promise<HeadersInit> {
   const cookieStore = await cookies();
-  const token = cookieStore.get(AUTH_COOKIE)?.value;
+  const token = cookieStore.get(COOKIE_ACCESS)?.value;
 
   return {
     'Content-Type': 'application/json',
@@ -23,11 +22,12 @@ async function getAuthHeaders(): Promise<HeadersInit> {
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as
-      | { message?: string }
+      | { message?: string | string[] }
       | null;
-    throw new Error(
-      body?.message ?? `Error en documentos (${response.status})`,
-    );
+    const message = Array.isArray(body?.message)
+      ? body.message[0]
+      : body?.message;
+    throw new Error(message ?? `Error en documentos (${response.status})`);
   }
 
   if (response.status === 204) {
@@ -37,28 +37,44 @@ async function handleResponse<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
-export async function getAll(): Promise<Documento[]> {
-  const response = await fetch(`${API_URL}/documentos`, {
-    headers: await getAuthHeaders(),
+async function apiFetch(
+  path: string,
+  init?: RequestInit,
+  retried = false,
+): Promise<Response> {
+  const response = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: {
+      ...(await getAuthHeaders()),
+      ...(init?.headers ?? {}),
+    },
     cache: 'no-store',
   });
+
+  if (response.status === 401 && !retried) {
+    const refreshed = await refreshSession();
+    if (refreshed) {
+      return apiFetch(path, init, true);
+    }
+  }
+
+  return response;
+}
+
+export async function getAll(): Promise<Documento[]> {
+  const response = await apiFetch('/documentos');
   return handleResponse<Documento[]>(response);
 }
 
 export async function getById(id: string): Promise<Documento> {
-  const response = await fetch(`${API_URL}/documentos/${id}`, {
-    headers: await getAuthHeaders(),
-    cache: 'no-store',
-  });
+  const response = await apiFetch(`/documentos/${id}`);
   return handleResponse<Documento>(response);
 }
 
 export async function create(data: CreateDocumentoInput): Promise<Documento> {
-  const response = await fetch(`${API_URL}/documentos`, {
+  const response = await apiFetch('/documentos', {
     method: 'POST',
-    headers: await getAuthHeaders(),
     body: JSON.stringify(data),
-    cache: 'no-store',
   });
   return handleResponse<Documento>(response);
 }
@@ -67,20 +83,16 @@ export async function update(
   id: string,
   data: UpdateDocumentoInput,
 ): Promise<Documento> {
-  const response = await fetch(`${API_URL}/documentos/${id}`, {
+  const response = await apiFetch(`/documentos/${id}`, {
     method: 'PATCH',
-    headers: await getAuthHeaders(),
     body: JSON.stringify(data),
-    cache: 'no-store',
   });
   return handleResponse<Documento>(response);
 }
 
 export async function remove(id: string): Promise<void> {
-  const response = await fetch(`${API_URL}/documentos/${id}`, {
+  const response = await apiFetch(`/documentos/${id}`, {
     method: 'DELETE',
-    headers: await getAuthHeaders(),
-    cache: 'no-store',
   });
   await handleResponse<void>(response);
 }

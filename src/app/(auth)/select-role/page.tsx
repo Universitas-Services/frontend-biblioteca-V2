@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/getCurrentUser';
-import { UniversitasLogo } from '@/components/ui/universitas-logo';
+import { AuthSplitShell } from '@/components/layouts/AuthSplitShell';
 import { SelectRoleCards } from '@/components/forms/SelectRoleCards';
 import { logoutAction } from '@/lib/actions/authActions';
 import { Button } from '@/components/ui/button';
@@ -17,15 +17,16 @@ export default async function SelectRolePage() {
   }
 
   return (
-    <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-      <UniversitasLogo className="mb-6" />
-      <div className="mb-6 text-center">
-        <h1 className="text-xl font-semibold text-slate-900">
+    <AuthSplitShell
+      title="TU LLAVERO"
+      subtitle="Elige la asignación funcional con la que trabajarás"
+    >
+      <div className="mb-6">
+        <h2 className="text-2xl font-semibold text-slate-900">
           Cambio de Sombrero
-        </h1>
+        </h2>
         <p className="mt-1 text-sm text-slate-500">
-          Hola, {user.nombres}. Elige la asignación funcional con la que
-          trabajarás.
+          Hola, {user.nombres}. Selecciona un rol y tema activos.
         </p>
       </div>
 
@@ -36,6 +37,6 @@ export default async function SelectRolePage() {
           Cerrar sesión
         </Button>
       </form>
-    </div>
+    </AuthSplitShell>
   );
 }
