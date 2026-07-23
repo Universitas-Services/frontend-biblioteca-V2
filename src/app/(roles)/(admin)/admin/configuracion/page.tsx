@@ -1,3 +1,9 @@
 export default function AdminConfiguracionPage() {
-  return <div>/(roles)/(admin)/admin/configuracion</div>;
+  return (
+    <div className="p-8">
+      <p className="text-sm text-muted-foreground">
+        Configuración del sistema en construcción.
+      </p>
+    </div>
+  );
 }

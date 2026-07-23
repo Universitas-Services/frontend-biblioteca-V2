@@ -3,8 +3,7 @@ import { getCurrentUser } from '@/lib/auth/getCurrentUser';
 import { enforceRoleAccess } from '@/lib/auth/roleGuard';
 import { enforcePasswordChanged } from '@/lib/auth/passwordGuard';
 import { ROLES } from '@/types/role.types';
-import { RoleShell } from '@/components/layouts/RoleShell';
-import { RoleSidebar } from '@/components/layouts/sidebars';
+import { AdminShell } from '@/components/layouts/admin/AdminShell';
 
 export default async function AdminLayout({
   children,
@@ -16,12 +15,14 @@ export default async function AdminLayout({
   enforcePasswordChanged(user);
 
   return (
-    <RoleShell
-      temaActivo={user.temaActivo}
-      userName={`${user.nombres} ${user.apellidos}`}
-      sidebar={<RoleSidebar rolActivo={user.rolActivo!} />}
+    <AdminShell
+      user={{
+        nombres: user.nombres,
+        apellidos: user.apellidos,
+        email: user.email,
+      }}
     >
       {children}
-    </RoleShell>
+    </AdminShell>
   );
 }
