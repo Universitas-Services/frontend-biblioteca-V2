@@ -114,7 +114,7 @@ export function TemporaryPasswordModal({
               onClick={() => handleClose(false)}
               className="border-border"
             >
-              Ir al listado
+              Continuar
             </Button>
             <Button
               type="button"
